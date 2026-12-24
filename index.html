@@ -18,7 +18,7 @@
 <button id="btn">Tap to open ♥</button>
 <script>
 // ---- music: put your file next to this page ----
-const SONG_FILES = ['angel.mp3', 'Angel.mp3', 'Massive_Attack_-_Angel.mp3', 'Massive Attack - Angel.mp3', 'angel.mp3.mp3'];
+const SONG_FILES = ['loop.mp3', 'angel.mp3', 'Angel.mp3', 'Massive_Attack_-_Angel.mp3', 'Massive Attack - Angel.mp3', 'angel.mp3.mp3'];
 const LOOP_START = 105, LOOP_END = 125;   // 1:45 to 2:05
 
 const WORD = 'suman', PHRASE = 'love you suman';
@@ -528,6 +528,7 @@ requestAnimationFrame(frame);
 // ---------------- music ----------------
 const saved = (() => { try { return JSON.parse(localStorage.getItem('loop')) || {}; } catch(e) { return {}; } })();
 let from = LOOP_START || saved.from || 0, to = LOOP_END || saved.to || 0;
+const isClip = () => song.src.endsWith('/loop.mp3');
 const song = new Audio(); song.preload = 'auto'; song.loop = true;
 let attempt = 0;
 song.onerror = () => {
@@ -549,8 +550,8 @@ function noSong(text, retry){
   }
   document.body.appendChild(b);
 }
-song.addEventListener('loadedmetadata', () => { if (from) song.currentTime = from; });
-setInterval(() => { if (!setup && to > from && (song.currentTime >= to || song.currentTime < from-.5)) song.currentTime = from; }, 60);
+song.addEventListener('loadedmetadata', () => { if (from && !isClip()) song.currentTime = from; });
+setInterval(() => { if (!setup && !isClip() && to > from && (song.currentTime >= to || song.currentTime < from-.5)) song.currentTime = from; }, 60);
 
 // open index.html?setup to mark the part you want
 const setup = new URLSearchParams(location.search).has('setup');
@@ -562,7 +563,7 @@ if (setup){
   document.getElementById('btn').style.display = 'none';
   const [file, au] = [box.querySelector('input'), box.querySelector('audio')];
   const [b1, b2] = box.querySelectorAll('button'), out = box.querySelector('p');
-  au.src = song.src;
+  au.src = isClip() ? 'angel.mp3' : song.src;
   file.onchange = () => au.src = URL.createObjectURL(file.files[0]);
   const show = () => { out.textContent = `const LOOP_START = ${from}, LOOP_END = ${to};`;
     try { localStorage.setItem('loop', JSON.stringify({from,to})); } catch(e) {} };
@@ -574,7 +575,7 @@ if (setup){
 document.getElementById('btn').onclick = e => {
   e.target.style.display = 'none';
   start = performance.now();
-  if (from) song.currentTime = from;
+  if (from && !isClip()) song.currentTime = from;
   if (attempt >= SONG_FILES.length) noSong('Song file not found. Tap to choose it');
   else play();
 };
